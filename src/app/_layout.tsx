@@ -2,6 +2,8 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -9,6 +11,9 @@ import { DatabaseProvider } from '@/core/db/DatabaseProvider';
 import { AlertsBootstrap } from '@/core/notifications/AlertsBootstrap';
 import { usePalette, useScheme } from '@/core/ui/theme';
 import { fonts } from '@/core/ui/tokens';
+
+// Keep the PawCare splash up until fonts are ready, so there is no blank flash.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -20,9 +25,14 @@ export default function RootLayout() {
   });
   const scheme = useScheme();
   const p = usePalette();
+  const ready = fontsLoaded || !!fontError;
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
   // Fall back to system fonts rather than blocking the app if fonts fail to load.
-  if (!fontsLoaded && !fontError) return null;
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider>

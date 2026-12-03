@@ -4,6 +4,7 @@ export { Card } from './Card';
 export { DateTimeField, type DateTimeFieldProps } from './DateTimeField';
 export { ChoiceChips, type ChoiceChipsProps } from './ChoiceChips';
 export { FormScreen } from './FormScreen';
+export { Logo, type LogoProps } from './Logo';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Icon, type IconName } from './Icon';
 export { Screen, type ScreenProps } from './Screen';
