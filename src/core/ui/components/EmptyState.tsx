@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { usePalette } from '../theme';
@@ -8,6 +9,8 @@ import { Text } from './Text';
 
 export interface EmptyStateProps {
   icon: IconName;
+  /** Replaces the icon badge, e.g. with the PawCare logo on the welcome screen. */
+  art?: ReactNode;
   title: string;
   message: string;
   actionLabel?: string;
@@ -15,13 +18,15 @@ export interface EmptyStateProps {
 }
 
 /** One clear call to action on an empty screen; never fake sample records. */
-export function EmptyState({ icon, title, message, actionLabel, onAction }: EmptyStateProps) {
+export function EmptyState({ icon, art, title, message, actionLabel, onAction }: EmptyStateProps) {
   const p = usePalette();
   return (
     <View style={[styles.root, { backgroundColor: p.surface, borderColor: p.border }]}>
-      <View style={[styles.badge, { backgroundColor: p.primaryTint }]}>
-        <Icon name={icon} size={28} color={p.primary} />
-      </View>
+      {art ?? (
+        <View style={[styles.badge, { backgroundColor: p.primaryTint }]}>
+          <Icon name={icon} size={28} color={p.primary} />
+        </View>
+      )}
       <Text variant="title" style={styles.center}>
         {title}
       </Text>

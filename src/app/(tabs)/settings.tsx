@@ -7,7 +7,9 @@ import { db } from '@/core/db/client';
 import { documents } from '@/core/db/schema';
 import { getPermissionState, rebuildAlerts, requestPermissionIfNeeded, type PermissionState } from '@/core/notifications/alerts';
 import { DUE_SOON_CHOICES, setSetting, useSettings, type Settings } from '@/core/settings/settings';
-import { Button, Card, ChoiceChips, Screen, Text } from '@/core/ui/components';
+import Constants from 'expo-constants';
+
+import { Button, Card, ChoiceChips, Logo, Screen, Text } from '@/core/ui/components';
 import { spacing } from '@/core/ui/tokens';
 import { ALERT_CHOICES } from '@/features/care/logic/careSchema';
 import { formatBytes } from '@/features/documents/logic/fileRules';
@@ -99,6 +101,16 @@ export default function SettingsScreen() {
           Dates and times follow your phone&apos;s language and region.
         </Text>
       </Section>
+
+      <View style={styles.about} accessible accessibilityLabel={`PawCare, version ${Constants.expoConfig?.version ?? ''}`}>
+        <Logo size={56} />
+        <View style={{ gap: 2 }}>
+          <Text variant="heading">PawCare</Text>
+          <Text variant="caption" tone="muted">
+            Version {Constants.expoConfig?.version ?? '1.0.0'} · Pet care, kept on your phone
+          </Text>
+        </View>
+      </View>
     </Screen>
   );
 }
@@ -116,4 +128,5 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },
+  about: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
 });

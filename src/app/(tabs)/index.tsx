@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { deviceTimeZone, localDateAt, parseDate, splitDateTime } from '@/core/time/localDateTime';
 import { AddButton } from '@/core/ui/AddButton';
-import { Card, EmptyState, Screen, Text } from '@/core/ui/components';
+import { Card, EmptyState, Logo, Screen, Text } from '@/core/ui/components';
 import { usePalette } from '@/core/ui/theme';
 import { radius, spacing } from '@/core/ui/tokens';
 import { AgendaRow } from '@/features/agenda/components/AgendaRow';
@@ -40,6 +40,7 @@ export default function HomeScreen() {
         <Screen eyebrow="PAWCARE" title="Welcome">
           <EmptyState
             icon="paw"
+            art={<Logo size={88} accessibilityLabel="PawCare" />}
             title="Add your first pet"
             message="PawCare keeps your pets' vaccines, reminders, vet visits and records on this phone only. No account needed."
             actionLabel="Add my pet"
