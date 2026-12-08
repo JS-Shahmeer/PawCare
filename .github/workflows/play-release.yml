@@ -1,0 +1,93 @@
+name: Play Store bundle
+
+# Builds a signed Android App Bundle (.aab) for upload to Google Play.
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   PAWCARE_UPLOAD_KEYSTORE_BASE64  the upload keystore (.jks) as base64
+#   PAWCARE_UPLOAD_STORE_PASSWORD
+#   PAWCARE_UPLOAD_KEY_ALIAS
+#   PAWCARE_UPLOAD_KEY_PASSWORD
+# Without them (e.g. on a pull request branch) it only checks that the bundle builds,
+# using a throwaway key, and uploads nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['build/play-**']
+
+concurrency:
+  group: play-bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HAS_KEY: ${{ secrets.PAWCARE_UPLOAD_KEYSTORE_BASE64 != '' }}
+      # Every upload to Play needs a higher version code than the last one.
+      PAWCARE_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+      - name: Use the upload key from secrets
+        if: env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.PAWCARE_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.PAWCARE_UPLOAD_STORE_PASSWORD }}
+          ALIAS: ${{ secrets.PAWCARE_UPLOAD_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.PAWCARE_UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "PAWCARE_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks"
+            echo "PAWCARE_UPLOAD_STORE_PASSWORD=$STORE_PW"
+            echo "PAWCARE_UPLOAD_KEY_ALIAS=$ALIAS"
+            echo "PAWCARE_UPLOAD_KEY_PASSWORD=$KEY_PW"
+          } >> "$GITHUB_ENV"
+
+      - name: Throwaway key (build check only, nothing is uploaded)
+        if: env.HAS_KEY != 'true'
+        run: |
+          keytool -genkeypair -v -storetype JKS -keystore "$RUNNER_TEMP/check.jks" -alias check \
+            -keyalg RSA -keysize 2048 -validity 1 -storepass checkpass -keypass checkpass -dname "CN=Build check"
+          {
+            echo "PAWCARE_UPLOAD_STORE_FILE=$RUNNER_TEMP/check.jks"
+            echo "PAWCARE_UPLOAD_STORE_PASSWORD=checkpass"
+            echo "PAWCARE_UPLOAD_KEY_ALIAS=check"
+            echo "PAWCARE_UPLOAD_KEY_PASSWORD=checkpass"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+      - name: Build release bundle
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+      - name: Check the bundle is signed with the expected key
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$AAB" | tee cert.txt
+          grep -q "SHA256" cert.txt
+          if [ "$HAS_KEY" = "true" ]; then grep -q "Build check" cert.txt && exit 1 || true; fi
+          cp "$AAB" "pawcare-${{ github.run_number }}.aab"
+      - name: Upload bundle for Google Play
+        if: env.HAS_KEY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pawcare-play-bundle-${{ github.run_number }}
+          path: pawcare-*.aab
+          retention-days: 30
+      - run: rm -f "$RUNNER_TEMP/upload.jks" "$RUNNER_TEMP/check.jks"
+        if: always()
