@@ -11,9 +11,10 @@
  */
 const { withAppBuildGradle } = require('expo/config-plugins');
 
+// Declared only when the key is provided: an empty signing config fails the build.
 const SIGNING = `
-        release {
-            if (System.getenv('PAWCARE_UPLOAD_STORE_FILE')) {
+        if (System.getenv('PAWCARE_UPLOAD_STORE_FILE')) {
+            release {
                 storeFile file(System.getenv('PAWCARE_UPLOAD_STORE_FILE'))
                 storePassword System.getenv('PAWCARE_UPLOAD_STORE_PASSWORD')
                 keyAlias System.getenv('PAWCARE_UPLOAD_KEY_ALIAS')
