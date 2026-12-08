@@ -29,10 +29,10 @@ function applySigning(gradle) {
   // Use it for release builds when the key is present.
   gradle = gradle.replace(
     /(release\s*\{[^{}]*?)signingConfig signingConfigs\.debug/,
-    "$1signingConfig System.getenv('PAWCARE_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug",
+    "$1signingConfig = System.getenv('PAWCARE_UPLOAD_STORE_FILE') ? signingConfigs.release : signingConfigs.debug",
   );
   // Play needs a higher versionCode on every upload.
-  gradle = gradle.replace(/versionCode (\d+)/, "versionCode (System.getenv('PAWCARE_VERSION_CODE') ?: '$1').toInteger()");
+  gradle = gradle.replace(/versionCode (\d+)/, "versionCode = (System.getenv('PAWCARE_VERSION_CODE') ?: '$1').toInteger()");
   return gradle;
 }
 
